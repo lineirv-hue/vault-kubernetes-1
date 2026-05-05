@@ -1,0 +1,63 @@
+# give role binding permission to me on the project
+$ gcloud projects get-iam-policy dev-country-229003 \
+    --flatten="bindings[].members" \
+    --format='table(bindings.role)' \
+    --filter="bindings.members:irvingfarinas@gmail.com"
+
+
+# give permission to me
+$ gcloud projects add-iam-policy-binding dev-country-229003 \
+    --member="user:irvingfarinas@gmail.com" \
+    --role="roles/cloudkms.admin"
+
+# enable KMS and create key-ring
+$ gcloud kms keyrings create vault-unseal-kr --location global --project dev-country-229003
+
+# enable key and create crypto key ##############################################
+$ gcloud kms keys create vault-unseal-key --location global \
+    --keyring vault-unseal-kr --purpose encryption \
+    --project dev-country-229003
+
+# schedule to destroy key
+gcloud kms keys versions list \
+    --location "global" \
+    --keyring "vault-unseal-kr" \
+    --key "vault-unseal-key" \
+    --project "dev-country-229003" \
+    --filter="state!=DESTROYED AND state!=DESTROY_SCHEDULED" \
+    --format="value(name)" | \
+    xargs -I {} gcloud kms keys versions destroy "{}" --project "dev-country-229003"
+
+# destroy key
+gcloud kms keys delete vault-unseal-key \
+    --location global \
+    --keyring vault-unseal-kr \
+    --project dev-country-229003
+
+# verify key
+gcloud kms keys list \
+    --location global \
+    --keyring vault-unseal-kr \
+    --project dev-country-229003
+
+
+# create a service account ##############################################
+$ gcloud iam service-accounts create vault-kms-unsealer \
+    --display-name "Vault KMS Unseal Account" \
+    --project dev-country-229003
+
+# delete
+$ gcloud iam service-accounts delete vault-kms-unsealer@://gserviceaccount.com \
+    --project dev-country-229003
+
+
+# download the key file from gcp kms ##############################################
+# creates key [a583d0bcd55e4437ebf4951b5bd099a61994ff06] of type [json] as [credentials.json] for [vault-kms-unsealer@dev-country-229003.iam.gserviceaccount.com]
+$ gcloud iam service-accounts keys create credentials.json \
+    --iam-account vault-kms-unsealer@dev-country-229003.iam.gserviceaccount.com
+
+# delete
+$ gcloud iam service-accounts keys delete <YOUR_KEY_ID> \
+    --iam-account=vault-kms-unsealer@dev-country-229003.iam.gserviceaccount.com
+
+

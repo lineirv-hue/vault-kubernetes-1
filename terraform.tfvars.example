@@ -1,0 +1,9 @@
+gcp_project = "your-gcp-project-id"
+gcp_region = "us-east1"
+gcp_credentials_file = ""
+
+kms_location = "us-east1"
+kms_key_ring = "vault-unseal-ring"
+kms_crypto_key = "vault-unseal-key"
+vault_helm_chart_version = "0.28.0"
+kubeconfig = "~/.kube/config"
